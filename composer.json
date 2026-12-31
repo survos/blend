@@ -1,0 +1,36 @@
+{
+    "name": "survos/blend",
+    "type": "library",
+    "description": "Read Blender .blend files in PHP without Blender: the file's own struct catalog, every data block, linked libraries, images, collections, objects and scenes, as a survos/baku-contracts Inventory.",
+    "license": "MIT",
+    "keywords": [
+        "blender",
+        "blend",
+        "inventory",
+        "3d",
+        "assets"
+    ],
+    "autoload": {
+        "psr-4": {
+            "Survos\\Blend\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Survos\\Blend\\Tests\\": "tests/"
+        }
+    },
+    "require": {
+        "php": "^8.4",
+        "survos/baku-contracts": "^2.47"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.0 || ^13.0"
+    },
+    "suggest": {
+        "survos/baku": "The same Inventory from a running Baku session, with the scene as it is now",
+        "ext-zlib": "Reads gzip-compressed .blend files (Blender 2.x)"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
