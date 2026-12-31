@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Survos\Blend;
 
 /**
- * A .blend read as a stream: plain, gzip (Blender up to 2.9x) or Zstandard (3.0 and later, through the `zstd`
- * command; PHP has no built-in Zstandard). Both header forms are read: the classic 12-byte one ("BLENDER-v405") and the
+ * A .blend read as a stream: plain, gzip (Blender up to 2.9x) or Zstandard (3.0 and later). Zstandard uses the zstd
+ * extension's compress.zstd:// stream when it is loaded (pie install kjdev/zstd), and otherwise the `zstd` command. Both header forms are read: the classic 12-byte one ("BLENDER-v405") and the
  * large one from Blender 5 ("BLENDER17-01v0503", 32-byte block headers with 64-bit lengths).
  *
  * Data blocks (code DATA: arrays and structs that hang off an ID) keep their bytes only up to $maxDataBytes; ID
@@ -39,7 +39,11 @@ final class BlendFile
     {
     }
 
-    public static function open(string $path, int $maxBlockBytes = 1 << 20, int $maxDataBytes = 2048, string $zstd = 'zstd'): self
+    /**
+     * @param string $zstd         the zstd command, used when the extension isn't loaded or $useExtension is false
+     * @param bool   $useExtension read Zstandard through ext-zstd when it is loaded
+     */
+    public static function open(string $path, int $maxBlockBytes = 1 << 20, int $maxDataBytes = 2048, string $zstd = 'zstd', bool $useExtension = true): self
     {
         if (!is_file($path)) {
             throw new BlendError("No such file: $path");
@@ -47,6 +51,7 @@ final class BlendFile
         $file = new self($path);
         $head = (string) file_get_contents($path, false, null, 0, 4);
         [$stream, $proc, $file->compression] = match (true) {
+            str_starts_with($head, self::ZSTD) && $useExtension && \extension_loaded('zstd') => [fopen('compress.zstd://'.$path, 'rb'), null, 'zstd'],
             str_starts_with($head, self::ZSTD) => self::zstd($path, $zstd),
             str_starts_with($head, self::GZIP) => [fopen('compress.zlib://'.$path, 'rb'), null, 'gzip'],
             default => [fopen($path, 'rb'), null, 'none'],

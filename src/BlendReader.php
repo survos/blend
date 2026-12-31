@@ -43,13 +43,17 @@ final class BlendReader
         private readonly bool $includeUi = false,
         private readonly bool $hash = true,
         private readonly bool $followLibraries = true,
+        private readonly bool $useExtension = true,
     ) {
     }
 
     public function open(string $path): BlendFile
     {
-        return BlendFile::open($path, zstd: $this->zstd);
+        return BlendFile::open($path, zstd: $this->zstd, useExtension: $this->useExtension);
     }
+
+    /** @var array<string, Inventory> libraries already read by this reader, by realpath and mtime */
+    private array $libraryCache = [];
 
     /** @param array<string, true> $visiting realpaths being read, so libraries that link each other stop */
     public function inventory(string|BlendFile $file, array $visiting = []): Inventory
@@ -127,7 +131,7 @@ final class BlendReader
         if ($this->followLibraries) {
             foreach ($libraries as $name => $l) {
                 if (true === $l['found'] && !isset($visiting[(string) realpath((string) $l['resolved'])]) && [] !== $l['linked']) {
-                    $this->merge($this->inventory((string) $l['resolved'], $visiting), $name, $l['linked'], $datablocks, $counts, $collections, $objects);
+                    $this->merge($this->library((string) $l['resolved'], $visiting), $name, $l['linked'], $datablocks, $counts, $collections, $objects);
                 }
             }
         }
@@ -154,8 +158,21 @@ final class BlendReader
             images: $images,
             datablocks: $datablocks,
             bytes: (int) filesize($file->path),
-            sha256: $this->hash ? hash_file('sha256', $file->path) : null,
+            sha256: $this->hash && 1 === \count($visiting) ? hash_file('sha256', $file->path) : null,
         );
+    }
+
+    /**
+     * A linked library's inventory, read once per reader: in a production every shot links the same characters and
+     * sets, and Sprite Fright's lighting file reaches them again through its animation file.
+     *
+     * @param array<string, true> $visiting
+     */
+    private function library(string $path, array $visiting): Inventory
+    {
+        $key = realpath($path).'@'.filemtime($path);
+
+        return $this->libraryCache[$key] ??= $this->inventory($path, $visiting);
     }
 
     /**

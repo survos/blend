@@ -21,8 +21,8 @@ final class BlendReaderTest extends TestCase
 
     protected function setUp(): void
     {
-        if (null === shell_exec('command -v zstd')) {
-            self::markTestSkipped('zstd is not installed');
+        if (!\extension_loaded('zstd') && null === shell_exec('command -v zstd')) {
+            self::markTestSkipped('Neither ext-zstd nor the zstd command is installed');
         }
     }
 
@@ -98,6 +98,16 @@ final class BlendReaderTest extends TestCase
         $again = \Survos\BakuContracts\Inventory\Inventory::fromArray(json_decode((string) json_encode($inv->toArray()), true));
         self::assertEquals($inv, $again);
         self::assertTrue($again->provenance?->isUnrestricted());
+    }
+
+    public function testExtensionAndCommandReadTheSame(): void
+    {
+        if (!\extension_loaded('zstd') || null === shell_exec('command -v zstd')) {
+            self::markTestSkipped('Needs both ext-zstd and the zstd command');
+        }
+        $ext = (new BlendReader(useExtension: true))->inventory(self::FIXTURES.'/stage.blend');
+        $cmd = (new BlendReader(useExtension: false))->inventory(self::FIXTURES.'/stage.blend');
+        self::assertEquals($ext, $cmd);
     }
 
     public function testNotABlend(): void

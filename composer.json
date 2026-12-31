@@ -29,7 +29,8 @@
     },
     "suggest": {
         "survos/baku": "The same Inventory from a running Baku session, with the scene as it is now",
-        "ext-zlib": "Reads gzip-compressed .blend files (Blender 2.x)"
+        "ext-zlib": "Reads gzip-compressed .blend files (Blender 2.x)",
+        "ext-zstd": "Reads Zstandard .blend files (Blender 3.0 and later) in-process; without it the zstd command is used (pie install kjdev/zstd)"
     },
     "minimum-stability": "stable",
     "prefer-stable": true
